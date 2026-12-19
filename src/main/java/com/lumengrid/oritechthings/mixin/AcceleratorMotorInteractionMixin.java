@@ -58,6 +58,15 @@ public class AcceleratorMotorInteractionMixin {
         double baseMotorCost = speed * baseRfCost;
         float additionalVelocity = Math.max(Math.min(addonStats.speedBonus(), 10.0f), 0.0f);
         long totalCost = calculateEnergyCost(baseMotorCost, addonStats.energyCostMultiplier());
+        float velocityGain = 1.0f + additionalVelocity;
+
+        // High tier efficiency addons bring the cost to zero: accelerate for free
+        if (totalCost <= 0) {
+            particle.velocity += velocityGain;
+            ci.cancel();
+            return;
+        }
+
         long availableEnergy = storage.getAmountAsLong();
 
         if (availableEnergy >= totalCost) {
@@ -65,7 +74,7 @@ public class AcceleratorMotorInteractionMixin {
                 long extracted = storage.extract((int) totalCost, transaction);
                 if (extracted > 0) {
                     transaction.commit();
-                    particle.velocity += (1.0f + additionalVelocity);
+                    particle.velocity += velocityGain;
                 }
             }
         }
